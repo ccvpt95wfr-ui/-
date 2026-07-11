@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sillage — 香水リサーチ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Noto+Sans+JP:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sillage">
+<meta name="theme-color" content="#0F0D0B">
+<style>
+  :root {
+    --void: #0F0D0B;
+    --deep: #1A1611;
+    --surface: #231F19;
+    --rim: #342E26;
+    --mist: #7A7168;
+    --parchment: #E8DFD0;
+    --gold: #B8924A;
+    --gold-dim: rgba(184,146,74,0.12);
+    --rose: #C4766A;
+    --sage: #6E8C7A;
+    --ff-display: 'Cormorant Garamond', Georgia, serif;
+    --ff-body: 'Noto Sans JP', sans-serif;
+    --ff-mono: 'JetBrains Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--void);
+    color: var(--parchment);
+    font-family: var(--ff-body);
+    font-weight: 300;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── LAYOUT ── */
+  .shell {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "sidebar header" "sidebar main";
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    grid-area: sidebar;
+    background: var(--deep);
+    border-right: 1px solid var(--rim);
+    padding: 48px 28px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .logo {
+    font-family: var(--ff-display);
+    font-size: 28px;
+    font-weight: 300;
+    letter-spacing: 0.16em;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+  .logo-sub {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    color: var(--mist);
+    text-transform: uppercase;
+    margin-bottom: 40px;
+  }
+
+  .mode-label {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--mist);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .mode-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 32px;
+    border: 1px solid var(--rim);
+  }
+  .mode-tab {
+    flex: 1;
+    padding: 10px 6px;
+    font-family: var(--ff-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-align: center;
+    cursor: pointer;
+    color: var(--mist);
+    background: transparent;
+    border: none;
+    transition: background 0.2s, color 0.2s;
+    text-transform: uppercase;
+  }
+  .mode-tab.active {
+    background: var(--gold-dim);
+    color: var(--gold);
+    border-bottom: 1px solid var(--gold);
+  }
+  .mode-tab:not(.active):hover { color: var(--parchment); }
+
+  .field { margin-bottom: 18px; }
+  .field-label {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--mist);
+    text-transform: uppercase;
+    margin-bottom: 7px;
+    display: block;
+  }
+
+  input[type="text"], textarea, select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--rim);
+    color: var(--parchment);
+    font-family: var(--ff-body);
+    font-size: 13px;
+    padding: 10px 12px;
+    border-radius: 0;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+  input[type="text"]:focus,
+  textarea:focus,
+  select:focus { border-color: var(--gold); }
+  textarea { resize: vertical; min-height: 72px; }
+  select { cursor: pointer; }
+
+  .compare-inputs { display: flex; flex-direction: column; gap: 8px; }
+  .compare-row { display: flex; gap: 6px; align-items: center; }
+  .compare-num {
+    font-family: var(--ff-display);
+    font-size: 20px;
+    font-style: italic;
+    color: var(--gold);
+    width: 18px;
+    flex-shrink: 0;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 13px;
+    background: var(--gold);
+    color: var(--void);
+    font-family: var(--ff-body);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    border: none;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: opacity 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .history-label {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--mist);
+    text-transform: uppercase;
+    margin: 32px 0 10px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rim);
+  }
+
+  .history-list { display: flex; flex-direction: column; gap: 4px; }
+  .history-chip {
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--mist);
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .history-chip:hover { color: var(--parchment); border-left-color: var(--rim); }
+
+  /* ── HEADER ── */
+  header {
+    grid-area: header;
+    padding: 48px 52px 32px;
+    border-bottom: 1px solid var(--rim);
+  }
+  .page-eyebrow {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    letter-spacing: 0.24em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .page-title {
+    font-family: var(--ff-display);
+    font-size: 42px;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+  }
+  .page-title em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  /* ── MAIN ── */
+  main {
+    grid-area: main;
+    padding: 48px 52px;
+    overflow-y: auto;
+  }
+
+  /* ── STATES ── */
+  .state-idle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 320px;
+    gap: 16px;
+    opacity: 0.5;
+  }
+  .idle-mark {
+    font-family: var(--ff-display);
+    font-size: 72px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .idle-text {
+    font-family: var(--ff-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--mist);
+  }
+
+  .state-loading {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 320px;
+    gap: 20px;
+  }
+  .sillage-ring {
+    width: 52px;
+    height: 52px;
+    border: 1px solid var(--rim);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 1.2s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text {
+    font-family: var(--ff-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--mist);
+    text-transform: uppercase;
+  }
+
+  .state-error {
+    display: none;
+    border-left: 2px solid var(--rose);
+    padding: 16px 20px;
+    background: rgba(196,118,106,0.07);
+    margin-top: 24px;
+  }
+  .error-head { color: var(--rose); font-size: 13px; margin-bottom: 6px; }
+  .error-detail {
+    font-family: var(--ff-mono);
+    font-size: 11px;
+    color: var(--mist);
+    line-height: 1.6;
+  }
+
+  /* ── RESULT: SINGLE ── */
+  .result-single { display: none; }
+
+  .fragrance-hero {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 36px;
+    margin-bottom: 44px;
+    padding-bottom: 44px;
+    border-bottom: 1px solid var(--rim);
+    align-items: start;
+  }
+  .fragrance-img-wrap {
+    aspect-ratio: 3/4;
+    background: var(--surface);
+    border: 1px solid var(--rim);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .fragrance-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .img-placeholder {
+    font-family: var(--ff-display);
+    font-size: 48px;
+    font-style: italic;
+    color: var(--rim);
+  }
+  .img-loading-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface);
+  }
+  .img-spinner {
+    width: 24px; height: 24px;
+    border: 1px solid var(--rim);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  .fragrance-meta { display: flex; flex-direction: column; gap: 12px; }
+  .fragrance-brand {
+    font-family: var(--ff-mono);
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+  .fragrance-name {
+    font-family: var(--ff-display);
+    font-size: 38px;
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    line-height: 1.15;
+  }
+  .fragrance-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .badge {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border: 1px solid var(--rim);
+    color: var(--mist);
+  }
+  .badge.gold { border-color: var(--gold); color: var(--gold); }
+
+  .sections { display: flex; flex-direction: column; gap: 36px; }
+
+  .section-block { display: flex; flex-direction: column; gap: 14px; }
+  .section-eyebrow {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    color: var(--gold);
+    text-transform: uppercase;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rim);
+  }
+  .section-body {
+    font-size: 14px;
+    line-height: 1.9;
+    color: var(--parchment);
+  }
+  .section-body p { margin-bottom: 10px; }
+  .section-body p:last-child { margin-bottom: 0; }
+
+  /* note pyramid inside result */
+  .note-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .note-card {
+    background: var(--surface);
+    border: 1px solid var(--rim);
+    padding: 14px 16px;
+  }
+  .note-card-label {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--mist);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .note-card-items {
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--parchment);
+  }
+
+  /* similar fragrances */
+  .similar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .similar-card {
+    background: var(--surface);
+    border: 1px solid var(--rim);
+    padding: 14px;
+  }
+  .similar-name {
+    font-family: var(--ff-display);
+    font-size: 15px;
+    font-weight: 400;
+    margin-bottom: 4px;
+  }
+  .similar-brand {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--mist);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .similar-why { font-size: 12px; color: var(--mist); line-height: 1.6; }
+
+  /* ── RESULT: COMPARE ── */
+  .result-compare { display: none; }
+
+  .compare-grid {
+    display: grid;
+    gap: 24px;
+  }
+  .compare-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  .compare-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .compare-card {
+    background: var(--surface);
+    border: 1px solid var(--rim);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .compare-card-img {
+    width: 100%;
+    aspect-ratio: 3/4;
+    object-fit: cover;
+    border: 1px solid var(--rim);
+    background: var(--deep);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .compare-card-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .compare-card-brand {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+  .compare-card-name {
+    font-family: var(--ff-display);
+    font-size: 22px;
+    font-weight: 300;
+    line-height: 1.2;
+    margin-top: 2px;
+  }
+  .compare-section-label {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--mist);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--rim);
+  }
+  .compare-text { font-size: 13px; line-height: 1.8; color: var(--parchment); }
+
+  .compare-difference-block {
+    margin-top: 40px;
+    border-top: 1px solid var(--rim);
+    padding-top: 32px;
+  }
+  .compare-diff-title {
+    font-family: var(--ff-display);
+    font-size: 24px;
+    font-weight: 300;
+    font-style: italic;
+    margin-bottom: 16px;
+  }
+  .compare-diff-body {
+    font-size: 14px;
+    line-height: 1.9;
+    color: var(--parchment);
+  }
+
+  /* ── COPY BTN ── */
+  .result-actions { margin-top: 36px; display: flex; gap: 12px; }
+  .btn-ghost {
+    padding: 11px 22px;
+    background: transparent;
+    border: 1px solid var(--rim);
+    color: var(--parchment);
+    font-family: var(--ff-body);
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--mist); }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--gold);
+    color: var(--parchment);
+    padding: 12px 20px;
+    font-size: 12px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.25s, transform 0.25s;
+    pointer-events: none;
+    z-index: 99;
+    font-family: var(--ff-mono);
+    letter-spacing: 0.06em;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 900px) {
+    .shell {
+      grid-template-columns: 1fr;
+      grid-template-areas: "header" "sidebar" "main";
+    }
+    .sidebar { position: static; height: auto; }
+    header { padding: 32px 24px 24px; }
+    main { padding: 32px 24px; }
+    .fragrance-hero { grid-template-columns: 140px 1fr; gap: 20px; }
+    .note-grid { grid-template-columns: 1fr; }
+    .compare-grid.cols-2,
+    .compare-grid.cols-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">Sillage</div>
+    <div class="logo-sub">香水リサーチ</div>
+
+    <div class="mode-label">モード</div>
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tab-single">1本</button>
+      <button class="mode-tab" id="tab-compare">比較</button>
+    </div>
+
+    <!-- SINGLE MODE INPUTS -->
+    <div id="inputs-single">
+      <div class="field">
+        <label class="field-label" for="inp-name">香水名</label>
+        <input type="text" id="inp-name" placeholder="例：Replica バブルバス">
+      </div>
+      <div class="field">
+        <label class="field-label" for="inp-brand">ブランド名</label>
+        <input type="text" id="inp-brand" placeholder="例：Maison Margiela">
+      </div>
+    </div>
+
+    <!-- COMPARE MODE INPUTS -->
+    <div id="inputs-compare" class="hidden">
+      <div class="field">
+        <label class="field-label">香水（2〜3本）</label>
+        <div class="compare-inputs">
+          <div class="compare-row">
+            <span class="compare-num">I</span>
+            <input type="text" id="cmp-1" placeholder="ブランド名 香水名">
+          </div>
+          <div class="compare-row">
+            <span class="compare-num">II</span>
+            <input type="text" id="cmp-2" placeholder="ブランド名 香水名">
+          </div>
+          <div class="compare-row">
+            <span class="compare-num">III</span>
+            <input type="text" id="cmp-3" placeholder="任意">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="research-btn">リサーチを始める</button>
+
+    <div class="history-label">最近のリサーチ</div>
+    <div class="history-list" id="history-list"></div>
+  </aside>
+
+  <!-- HEADER -->
+  <header>
+    <div class="page-eyebrow">Tokyo Life Studio</div>
+    <h1 class="page-title">香りの<em>記憶</em>を、<br>言葉に変える</h1>
+  </header>
+
+  <!-- MAIN -->
+  <main id="main-area">
+
+    <!-- IDLE -->
+    <div class="state-idle" id="state-idle">
+      <div class="idle-mark">✦</div>
+      <div class="idle-text">香水名を入力してリサーチを開始</div>
+    </div>
+
+    <!-- LOADING -->
+    <div class="state-loading" id="state-loading">
+      <div class="sillage-ring"></div>
+      <div class="loading-text" id="loading-text">香りの記憶を辿っています</div>
+    </div>
+
+    <!-- ERROR -->
+    <div class="state-error" id="state-error">
+      <div class="error-head" id="error-head"></div>
+      <div class="error-detail" id="error-detail"></div>
+    </div>
+
+    <!-- RESULT: SINGLE -->
+    <div class="result-single" id="result-single">
+      <div class="fragrance-hero">
+        <div class="fragrance-img-wrap" id="frag-img-wrap">
+          <div class="img-loading-overlay" id="img-overlay">
+            <div class="img-spinner"></div>
+          </div>
+          <span class="img-placeholder hidden" id="img-placeholder">✦</span>
+          <img id="frag-img" src="" alt="" style="display:none;">
+        </div>
+        <div class="fragrance-meta">
+          <div class="fragrance-brand" id="res-brand"></div>
+          <div class="fragrance-name" id="res-name"></div>
+          <div class="fragrance-badges" id="res-badges"></div>
+        </div>
+      </div>
+
+      <div class="sections">
+        <div class="section-block">
+          <div class="section-eyebrow">ブランドと調香師の哲学</div>
+          <div class="section-body" id="res-philosophy"></div>
+        </div>
+        <div class="section-block">
+          <div class="section-eyebrow">歴史とエピソード</div>
+          <div class="section-body" id="res-history"></div>
+        </div>
+        <div class="section-block">
+          <div class="section-eyebrow">ノート構成</div>
+          <div class="note-grid" id="res-notes"></div>
+        </div>
+        <div class="section-block">
+          <div class="section-eyebrow">香りの系統と似た香水</div>
+          <div class="similar-grid" id="res-similar"></div>
+        </div>
+        <div class="section-block">
+          <div class="section-eyebrow">台本に使えるメモ</div>
+          <div class="section-body" id="res-memo"></div>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button class="btn-ghost" id="copy-btn">テキストをコピー</button>
+      </div>
+    </div>
+
+    <!-- RESULT: COMPARE -->
+    <div class="result-compare" id="result-compare">
+      <div class="compare-grid" id="compare-grid"></div>
+      <div class="compare-difference-block" id="compare-diff-block">
+        <div class="compare-diff-title">それぞれの違いと個性</div>
+        <div class="compare-diff-body" id="compare-diff-body"></div>
+      </div>
+      <div class="result-actions">
+        <button class="btn-ghost" id="copy-btn-cmp">テキストをコピー</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+const mode = { current: 'single' };
+const history = [];
+
+// ── ELEMENTS ──
+const $ = id => document.getElementById(id);
+const tabSingle = $('tab-single');
+const tabCompare = $('tab-compare');
+const inputsSingle = $('inputs-single');
+const inputsCompare = $('inputs-compare');
+const researchBtn = $('research-btn');
+
+const stateIdle = $('state-idle');
+const stateLoading = $('state-loading');
+const stateError = $('state-error');
+const loadingText = $('loading-text');
+const errorHead = $('error-head');
+const errorDetail = $('error-detail');
+
+const resultSingle = $('result-single');
+const resultCompare = $('result-compare');
+
+// ── UTILS ──
+let toastT;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function showState(s) {
+  stateIdle.style.display = 'none';
+  stateLoading.style.display = 'none';
+  stateError.style.display = 'none';
+  resultSingle.style.display = 'none';
+  resultCompare.style.display = 'none';
+  if (s === 'idle') stateIdle.style.display = 'flex';
+  else if (s === 'loading') stateLoading.style.display = 'flex';
+  else if (s === 'error') stateError.style.display = 'block';
+  else if (s === 'single') resultSingle.style.display = 'block';
+  else if (s === 'compare') resultCompare.style.display = 'block';
+}
+
+function renderError(headline, detail) {
+  errorHead.textContent = headline;
+  errorDetail.textContent = detail || '';
+  showState('error');
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ── MODE TABS ──
+tabSingle.addEventListener('click', () => {
+  mode.current = 'single';
+  tabSingle.classList.add('active');
+  tabCompare.classList.remove('active');
+  inputsSingle.classList.remove('hidden');
+  inputsCompare.classList.add('hidden');
+});
+tabCompare.addEventListener('click', () => {
+  mode.current = 'compare';
+  tabCompare.classList.add('active');
+  tabSingle.classList.remove('active');
+  inputsCompare.classList.remove('hidden');
+  inputsSingle.classList.add('hidden');
+});
+
+// ── API ──
+async function callClaude(system, user) {
+  let res;
+  try {
+    res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system,
+        messages: [{ role: 'user', content: user }],
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }]
+      })
+    });
+  } catch (e) {
+    throw { type: 'network', msg: e.message };
+  }
+  let data;
+  try { data = await res.json(); } catch (e) { throw { type: 'parse', status: res.status }; }
+  if (!res.ok || data.error) throw { type: 'api', msg: data.error?.message || 'HTTP ' + res.status };
+  const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n\n').trim();
+  if (!text) throw { type: 'empty' };
+  return text;
+}
+
+function explainErr(e) {
+  if (e?.type === 'network') return { h: 'AI サーバーに接続できません', d: 'ネット接続を確認してください。Claude.aiのチャット画面で開いている場合のみAI機能が使えます。(' + e.msg + ')' };
+  if (e?.type === 'api') return { h: 'API エラーが返されました', d: e.msg };
+  if (e?.type === 'parse') return { h: 'サーバー応答を読み取れませんでした', d: 'status ' + e.status };
+  if (e?.type === 'empty') return { h: '結果が空でした。もう一度試してください。', d: '' };
+  return { h: '予期しないエラーが発生しました', d: String(e?.msg || e || '') };
+}
+
+// ── IMAGE SEARCH via Unsplash ──
+async function fetchFragranceImage(brand, name) {
+  // Use Google image search as a proxy via the API
+  const query = `${brand} ${name} perfume bottle`;
+  // We'll use the Claude API with web search to get an image URL
+  const system = `You are a helper that finds product image URLs. Return ONLY a JSON object with one key "url" containing a direct image URL for the fragrance bottle, or null if not found. No other text.`;
+  const user = `Find a product image URL for: ${brand} ${name} perfume/fragrance. Return JSON only: {"url": "https://..."}`;
+  try {
+    const raw = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 200,
+        system,
+        messages: [{ role: 'user', content: user }],
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }]
+      })
+    });
+    const data = await raw.json();
+    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
+    const cleaned = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    return parsed.url || null;
+  } catch {
+    return null;
+  }
+}
+
+// ── SINGLE RESEARCH ──
+async function researchSingle(brand, name) {
+  const system = `あなたは香水の専門家で、ポッドキャスト「Tokyo Life Studio」の台本制作をサポートしています。
+与えられた香水について深くリサーチし、必ず以下のJSON形式のみで返答してください。
+前置き・マークダウン・コードブロックは不要です。JSONのみを返してください。
+
+{
+  "brand": "ブランド名",
+  "name": "香水名",
+  "year": "発売年（不明なら空文字）",
+  "category": "香りの系統（例：フゼア、フローラル、ウッディなど）",
+  "gender": "ユニセックス / メンズ / レディース",
+  "philosophy": "ブランドや調香師の哲学・背景（200字程度）",
+  "history": "誕生の経緯・歴史・エピソード（200字程度）",
+  "notes": {
+    "top": ["ノート1", "ノート2"],
+    "heart": ["ノート1", "ノート2"],
+    "base": ["ノート1", "ノート2"]
+  },
+  "similar": [
+    {"name": "香水名", "brand": "ブランド名", "reason": "似ている理由（40字以内）"},
+    {"name": "香水名", "brand": "ブランド名", "reason": "似ている理由（40字以内）"},
+    {"name": "香水名", "brand": "ブランド名", "reason": "似ている理由（40字以内）"}
+  ],
+  "memo": "台本に使えるポイント・面白い切り口・トリビア（150字程度）"
+}`;
+  const user = `ブランド: ${brand}\n香水名: ${name}\n\n上記についてリサーチし、JSONのみで返してください。`;
+  const raw = await callClaude(system, user);
+  const cleaned = raw.replace(/```json|```/g, '').trim();
+  return JSON.parse(cleaned);
+}
+
+// ── COMPARE RESEARCH ──
+async function researchCompare(items) {
+  const list = items.map((s, i) => `${i + 1}. ${s}`).join('\n');
+  const system = `あなたは香水の専門家です。複数の香水を比較分析し、必ず以下のJSON形式のみで返答してください。
+前置き・マークダウン・コードブロックは不要です。JSONのみを返してください。
+
+{
+  "items": [
+    {
+      "brand": "ブランド名",
+      "name": "香水名",
+      "year": "発売年",
+      "category": "系統",
+      "philosophy": "哲学・背景（150字）",
+      "history": "歴史・エピソード（150字）",
+      "notes": {
+        "top": ["ノート"],
+        "heart": ["ノート"],
+        "base": ["ノート"]
+      },
+      "character": "この香水の個性・特徴（100字）"
+    }
+  ],
+  "difference": "比較した香水それぞれの違いと個性のまとめ（300字程度）"
+}`;
+  const user = `以下の香水を比較分析してください：\n${list}\n\nJSONのみで返してください。`;
+  const raw = await callClaude(system, user);
+  const cleaned = raw.replace(/```json|```/g, '').trim();
+  return JSON.parse(cleaned);
+}
+
+// ── RENDER SINGLE ──
+function renderSingle(data, brand, name) {
+  $('res-brand').textContent = data.brand || brand;
+  $('res-name').textContent = data.name || name;
+
+  // badges
+  const badges = $('res-badges');
+  badges.innerHTML = '';
+  if (data.year) badges.innerHTML += `<span class="badge gold">${escHtml(data.year)}</span>`;
+  if (data.category) badges.innerHTML += `<span class="badge">${escHtml(data.category)}</span>`;
+  if (data.gender) badges.innerHTML += `<span class="badge">${escHtml(data.gender)}</span>`;
+
+  // text sections
+  const toParas = t => `<p>${escHtml(t)}</p>`;
+  $('res-philosophy').innerHTML = toParas(data.philosophy || '');
+  $('res-history').innerHTML = toParas(data.history || '');
+
+  // notes
+  const notesEl = $('res-notes');
+  notesEl.innerHTML = '';
+  [['TOP NOTE', data.notes?.top], ['HEART NOTE', data.notes?.heart], ['BASE NOTE', data.notes?.base]].forEach(([label, arr]) => {
+    const card = document.createElement('div');
+    card.className = 'note-card';
+    card.innerHTML = `<div class="note-card-label">${label}</div><div class="note-card-items">${(arr || []).map(n => escHtml(n)).join('<br>')}</div>`;
+    notesEl.appendChild(card);
+  });
+
+  // similar
+  const simEl = $('res-similar');
+  simEl.innerHTML = '';
+  (data.similar || []).forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'similar-card';
+    card.innerHTML = `<div class="similar-name">${escHtml(s.name)}</div><div class="similar-brand">${escHtml(s.brand)}</div><div class="similar-why">${escHtml(s.reason)}</div>`;
+    simEl.appendChild(card);
+  });
+
+  // memo
+  $('res-memo').innerHTML = toParas(data.memo || '');
+
+  showState('single');
+
+  // image (async, non-blocking)
+  const imgWrap = $('frag-img-wrap');
+  const overlay = $('img-overlay');
+  const placeholder = $('img-placeholder');
+  const imgEl = $('frag-img');
+
+  fetchFragranceImage(data.brand || brand, data.name || name).then(url => {
+    overlay.style.display = 'none';
+    if (url) {
+      imgEl.src = url;
+      imgEl.style.display = 'block';
+      imgEl.onerror = () => {
+        imgEl.style.display = 'none';
+        placeholder.classList.remove('hidden');
+      };
+    } else {
+      placeholder.classList.remove('hidden');
+    }
+  }).catch(() => {
+    overlay.style.display = 'none';
+    placeholder.classList.remove('hidden');
+  });
+}
+
+// ── RENDER COMPARE ──
+function renderCompare(data) {
+  const grid = $('compare-grid');
+  grid.innerHTML = '';
+  const n = (data.items || []).length;
+  grid.className = 'compare-grid ' + (n >= 3 ? 'cols-3' : 'cols-2');
+
+  (data.items || []).forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'compare-card';
+    card.innerHTML = `
+      <div class="compare-card-img" id="cmp-img-${escHtml(item.name.replace(/\s/g,''))}">
+        <div class="img-loading-overlay"><div class="img-spinner"></div></div>
+      </div>
+      <div>
+        <div class="compare-card-brand">${escHtml(item.brand)}</div>
+        <div class="compare-card-name">${escHtml(item.name)}</div>
+      </div>
+      <div>
+        <div class="compare-section-label">哲学・背景</div>
+        <div class="compare-text">${escHtml(item.philosophy || '')}</div>
+      </div>
+      <div>
+        <div class="compare-section-label">歴史・エピソード</div>
+        <div class="compare-text">${escHtml(item.history || '')}</div>
+      </div>
+      <div>
+        <div class="compare-section-label">ノート</div>
+        <div class="compare-text">
+          Top: ${(item.notes?.top || []).join(', ')}<br>
+          Heart: ${(item.notes?.heart || []).join(', ')}<br>
+          Base: ${(item.notes?.base || []).join(', ')}
+        </div>
+      </div>
+      <div>
+        <div class="compare-section-label">個性</div>
+        <div class="compare-text">${escHtml(item.character || '')}</div>
+      </div>
+    `;
+    grid.appendChild(card);
+
+    // image async
+    fetchFragranceImage(item.brand, item.name).then(url => {
+      const wrap = card.querySelector('.compare-card-img');
+      const ov = wrap.querySelector('.img-loading-overlay');
+      if (ov) ov.remove();
+      if (url) {
+        const img = document.createElement('img');
+        img.src = url;
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+        img.onerror = () => { img.remove(); wrap.innerHTML = '<span style="font-family:var(--ff-display);font-size:36px;font-style:italic;color:var(--rim);">✦</span>'; };
+        wrap.appendChild(img);
+      } else {
+        wrap.innerHTML = '<span style="font-family:var(--ff-display);font-size:36px;font-style:italic;color:var(--rim);">✦</span>';
+      }
+    }).catch(() => {
+      const wrap = card.querySelector('.compare-card-img');
+      if (wrap) wrap.innerHTML = '<span style="font-family:var(--ff-display);font-size:36px;font-style:italic;color:var(--rim);">✦</span>';
+    });
+  });
+
+  $('compare-diff-body').textContent = data.difference || '';
+  showState('compare');
+}
+
+// ── HISTORY ──
+function addHistory(label) {
+  history.unshift(label);
+  if (history.length > 10) history.pop();
+  renderHistory();
+}
+function renderHistory() {
+  const el = $('history-list');
+  el.innerHTML = history.map(h => `<div class="history-chip" title="${escHtml(h)}">${escHtml(h)}</div>`).join('');
+}
+
+// ── MAIN ACTION ──
+researchBtn.addEventListener('click', async () => {
+  researchBtn.disabled = true;
+
+  if (mode.current === 'single') {
+    const name = $('inp-name').value.trim();
+    const brand = $('inp-brand').value.trim();
+    if (!name) { toast('香水名を入力してください'); researchBtn.disabled = false; return; }
+
+    loadingText.textContent = '香りの記憶を辿っています';
+    showState('loading');
+
+    // reset image state
+    $('img-overlay').style.display = 'flex';
+    $('img-placeholder').classList.add('hidden');
+    $('frag-img').style.display = 'none';
+    $('frag-img').src = '';
+
+    try {
+      const data = await researchSingle(brand, name);
+      addHistory((brand ? brand + ' ' : '') + name);
+      renderSingle(data, brand, name);
+    } catch (e) {
+      console.error(e);
+      const { h, d } = explainErr(e);
+      renderError(h, d);
+    }
+
+  } else {
+    const vals = [$('cmp-1').value.trim(), $('cmp-2').value.trim(), $('cmp-3').value.trim()].filter(Boolean);
+    if (vals.length < 2) { toast('2本以上入力してください'); researchBtn.disabled = false; return; }
+
+    loadingText.textContent = '香りを比べています';
+    showState('loading');
+
+    try {
+      const data = await researchCompare(vals);
+      addHistory(vals.join(' vs '));
+      renderCompare(data);
+    } catch (e) {
+      console.error(e);
+      const { h, d } = explainErr(e);
+      renderError(h, d);
+    }
+  }
+
+  researchBtn.disabled = false;
+});
+
+// ── COPY ──
+function buildCopyText() {
+  return document.querySelector('.result-single')?.innerText || document.querySelector('.result-compare')?.innerText || '';
+}
+$('copy-btn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(buildCopyText()); toast('コピーしました'); }
+  catch { toast('コピー失敗'); }
+});
+$('copy-btn-cmp').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(buildCopyText()); toast('コピーしました'); }
+  catch { toast('コピー失敗'); }
+});
+
+// ── INIT ──
+showState('idle');
+</script>
+</body>
+</html>
